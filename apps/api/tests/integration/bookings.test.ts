@@ -149,9 +149,17 @@ describe("reprogramar", () => {
     expect(res.status).toBe(403);
   });
 
-  it("el dueño puede reprogramar reservas de su negocio", async () => {
-    const res = await owner.patch(`/api/bookings/${bookingId}/reschedule`).send({ startsAt: slots[2] });
-    expect(res.status).toBe(200);
+  it("el cliente no puede adelantar su reserva a una hora anterior", async () => {
+    const res = await ana.patch(`/api/bookings/${bookingId}/reschedule`).send({ startsAt: slots[0] });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/posterior/);
+  });
+
+  it("el dueño puede reprogramar reservas de su negocio, incluso a una hora anterior", async () => {
+    const later = await owner.patch(`/api/bookings/${bookingId}/reschedule`).send({ startsAt: slots[2] });
+    expect(later.status).toBe(200);
+    const earlier = await owner.patch(`/api/bookings/${bookingId}/reschedule`).send({ startsAt: slots[1] });
+    expect(earlier.status).toBe(200);
   });
 });
 

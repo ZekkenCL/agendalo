@@ -53,6 +53,7 @@ export default function MyBookingsPage() {
         <RescheduleModal
           booking={rescheduling}
           slug={rescheduling.business.slug}
+          onlyLater
           onClose={() => setRescheduling(null)}
           onDone={() => {
             setRescheduling(null);

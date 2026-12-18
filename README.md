@@ -12,7 +12,7 @@ Plataforma de reservas online para negocios pequeños (peluquerías, barberías,
 - Registro e inicio de sesión
 - Ver negocios, sus servicios, precios y horario
 - Ver horas disponibles por día y reservar
-- Ver, reprogramar y cancelar sus reservas
+- Ver, reprogramar (solo a una hora posterior) y cancelar sus reservas
 - Correo de confirmación y recordatorio el día antes
 
 **Dueños de negocio**

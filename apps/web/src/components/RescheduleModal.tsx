@@ -12,9 +12,11 @@ interface Props {
   slug: string;
   onClose: () => void;
   onDone: () => void;
+  /** Los clientes solo pueden mover su reserva a una hora posterior; el dueño, a cualquiera. */
+  onlyLater?: boolean;
 }
 
-export function RescheduleModal({ booking, slug, onClose, onDone }: Props) {
+export function RescheduleModal({ booking, slug, onClose, onDone, onlyLater = false }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -54,6 +56,9 @@ export function RescheduleModal({ booking, slug, onClose, onDone }: Props) {
         <p className="mb-4 mt-1 text-sm text-slate-500">
           {booking.service.name} · ahora: <span className="capitalize">{formatDateTime(booking.startsAt)}</span>
         </p>
+        {onlyLater && (
+          <p className="-mt-2 mb-4 text-xs text-slate-500">Solo puedes moverla a una hora posterior a la actual.</p>
+        )}
         <SlotPicker
           slug={slug}
           serviceId={booking.serviceId}
@@ -62,6 +67,7 @@ export function RescheduleModal({ booking, slug, onClose, onDone }: Props) {
           selected={selected}
           onSelect={setSelected}
           refreshKey={refreshKey}
+          notBefore={onlyLater ? booking.startsAt : undefined}
         />
         <div className="mt-4">
           <ErrorMessage message={error} />

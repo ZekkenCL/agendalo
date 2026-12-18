@@ -124,7 +124,10 @@ bookingsRouter.get("/mine", async (req, res) => {
 
 const rescheduleSchema = z.object({ startsAt: z.coerce.date() });
 
-/** Puede reprogramar el cliente (si la reserva no ha pasado) o el dueño del negocio. */
+/**
+ * Puede reprogramar el cliente (si la reserva no ha pasado y solo hacia una hora
+ * posterior) o el dueño del negocio (a cualquier hora disponible).
+ */
 bookingsRouter.patch("/:id/reschedule", async (req, res) => {
   const { startsAt } = rescheduleSchema.parse(req.body);
   const { booking, isClient, isOwner } = await loadBookingForActor(req.params.id, req.user!.id);
@@ -136,6 +139,9 @@ bookingsRouter.patch("/:id/reschedule", async (req, res) => {
   if (!booking.service.active) throw new HttpError(409, "El servicio ya no está disponible");
   if (startsAt.getTime() === booking.startsAt.getTime()) {
     throw new HttpError(400, "Elige un horario distinto al actual");
+  }
+  if (!isOwner && startsAt < booking.startsAt) {
+    throw new HttpError(409, "Solo puedes mover tu reserva a una hora posterior a la actual");
   }
 
   await assertSlotAvailable(booking.businessId, booking.serviceId, startsAt, booking.id);
