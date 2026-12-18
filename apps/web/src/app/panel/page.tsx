@@ -65,7 +65,7 @@ export default function PanelPage() {
         ))}
       </div>
 
-      {tab === "bookings" && <BookingsTab />}
+      {tab === "bookings" && <BookingsTab slug={business.slug} hours={business.hours ?? []} />}
       {tab === "services" && <ServicesTab services={business.services ?? []} onChange={load} />}
       {tab === "hours" && <HoursTab hours={business.hours ?? []} onChange={load} />}
     </div>

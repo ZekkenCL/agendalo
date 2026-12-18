@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import type { Booking } from "@/lib/types";
 import { formatClp, formatDateTime } from "@/lib/format";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { RescheduleModal } from "@/components/RescheduleModal";
 
 const STATUS_LABEL = { PENDING: "Pendiente", CONFIRMED: "Confirmada", CANCELLED: "Cancelada" } as const;
 
@@ -16,6 +17,7 @@ export default function MyBookingsPage() {
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [rescheduling, setRescheduling] = useState<Booking | null>(null);
 
   const load = useCallback(() => {
     api<{ bookings: Booking[] }>("/bookings/mine")
@@ -47,6 +49,17 @@ export default function MyBookingsPage() {
 
   return (
     <div className="space-y-8">
+      {rescheduling && rescheduling.business && (
+        <RescheduleModal
+          booking={rescheduling}
+          slug={rescheduling.business.slug}
+          onClose={() => setRescheduling(null)}
+          onDone={() => {
+            setRescheduling(null);
+            load();
+          }}
+        />
+      )}
       <h1 className="text-2xl font-bold">Mis reservas</h1>
       <ErrorMessage message={error} />
 
@@ -65,7 +78,10 @@ export default function MyBookingsPage() {
                   <p className="text-sm capitalize text-slate-600">{formatDateTime(b.startsAt)}</p>
                   <p className="text-sm text-slate-500">{b.business?.address} · {formatClp(b.service.priceClp)}</p>
                 </div>
-                <button className="btn-secondary" onClick={() => cancel(b.id)}>Cancelar</button>
+                <div className="flex gap-2">
+                  <button className="btn-secondary" onClick={() => setRescheduling(b)}>Reprogramar</button>
+                  <button className="btn-secondary text-red-600" onClick={() => cancel(b.id)}>Cancelar</button>
+                </div>
               </li>
             ))}
           </ul>

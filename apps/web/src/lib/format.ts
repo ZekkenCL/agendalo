@@ -46,3 +46,37 @@ export function addDays(dateIso: string, days: number) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** Fecha local (YYYY-MM-DD) y minutos desde medianoche de un instante, en hora de Chile. */
+export function localParts(iso: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    minutes: Number(get("hour")) * 60 + Number(get("minute")),
+  };
+}
+
+/** Día de la semana de una fecha YYYY-MM-DD (0 = domingo). */
+export function weekdayOf(dateIso: string) {
+  return new Date(`${dateIso}T12:00:00Z`).getUTCDay();
+}
+
+/** Lunes de la semana de una fecha YYYY-MM-DD. */
+export function mondayOf(dateIso: string) {
+  return addDays(dateIso, -((weekdayOf(dateIso) + 6) % 7));
+}
+
+export function formatShortDate(dateIso: string) {
+  return new Intl.DateTimeFormat("es-CL", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${dateIso}T12:00:00Z`),
+  );
+}
