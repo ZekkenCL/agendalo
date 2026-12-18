@@ -10,7 +10,10 @@
     "test": "vitest run",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "reminders": "tsx src/jobs/run-reminders.ts",
+    "start:reminders": "node dist/jobs/run-reminders.js"
   },
   "dependencies": {
     "@prisma/client": "^6.16.0",
@@ -30,7 +33,9 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/luxon": "^3.4.2",
     "@types/node": "^22.10.0",
+    "@types/supertest": "^6.0.2",
     "prisma": "^6.16.0",
+    "supertest": "^7.1.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"

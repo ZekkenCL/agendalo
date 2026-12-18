@@ -33,6 +33,7 @@ export interface Business {
 
 export interface Booking {
   id: string;
+  serviceId: string;
   startsAt: string;
   endsAt: string;
   status: BookingStatus;

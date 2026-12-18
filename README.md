@@ -2,7 +2,7 @@
 
 Plataforma de reservas online para negocios pequeños (peluquerías, barberías, centros de estética, canchas). El dueño publica sus servicios y su horario, y los clientes reservan hora sin llamar ni escribir por WhatsApp.
 
-> 🚧 Proyecto en desarrollo. Etapa actual: **MVP (Etapa 1)**.
+> 🚧 Proyecto en desarrollo. Etapa actual: **Etapa 2** (notificaciones, reprogramación y calendario).
 
 <!-- Cuando lo publiques, agrega aquí: link al demo, capturas o un GIF -->
 
@@ -12,13 +12,16 @@ Plataforma de reservas online para negocios pequeños (peluquerías, barberías,
 - Registro e inicio de sesión
 - Ver negocios, sus servicios, precios y horario
 - Ver horas disponibles por día y reservar
-- Ver y cancelar sus reservas
+- Ver, reprogramar (solo a una hora posterior) y cancelar sus reservas
+- Correo de confirmación y recordatorio el día antes
 
 **Dueños de negocio**
 - Crear su negocio (con URL pública propia, ej. `/b/barberia-don-juan`)
 - Agregar y eliminar servicios (duración y precio)
 - Definir el horario semanal de atención
-- Ver las reservas de cada día con el ingreso estimado y cancelarlas
+- Ver las reservas por día o en un calendario semanal, con el ingreso estimado
+- Reprogramar o cancelar reservas (el cliente recibe un aviso por correo)
+- Aviso por correo cuando un cliente reserva, reprograma o cancela
 
 ## Stack
 
@@ -28,7 +31,8 @@ Plataforma de reservas online para negocios pequeños (peluquerías, barberías,
 | Backend | Node.js, Express 5, TypeScript, Zod |
 | Base de datos | PostgreSQL 16, Prisma ORM |
 | Autenticación | JWT en cookie httpOnly, contraseñas con bcrypt |
-| Tests | Vitest |
+| Correos | Resend (en local se muestran en la consola) |
+| Tests | Vitest (unitarios) y Supertest + Postgres (integración) |
 | CI | GitHub Actions |
 
 ## Arquitectura
@@ -61,6 +65,12 @@ El navegador siempre llama a `/api/...` en el mismo dominio del frontend, y Next
 **Cálculo de disponibilidad como función pura.** `getAvailableSlots` (en `apps/api/src/lib/availability.ts`) recibe el horario, la duración y las reservas existentes, y devuelve las horas libres. No toca la base de datos, por lo que se puede testear de forma aislada.
 
 **Zonas horarias.** Las fechas se guardan en UTC y el horario del negocio en minutos desde medianoche en hora de Chile (`America/Santiago`), usando Luxon para convertir. Así los cambios de horario de verano/invierno no desordenan las reservas.
+
+**Reprogramar sin chocar consigo misma.** Al mover una reserva 15 minutos, el nuevo horario se cruza con la reserva original. La disponibilidad acepta un `excludeBookingId` para ignorarla, pero solo si quien consulta es el cliente de esa reserva o el dueño del negocio; para cualquier otra persona el parámetro se ignora.
+
+**Correos que no bloquean la reserva.** Los correos se envían en segundo plano: si el proveedor falla, la reserva igual queda hecha y el error solo se registra.
+
+**Recordatorios sin duplicados.** Un job revisa cada 10 minutos las reservas que empiezan en las próximas 24 horas. Antes de enviar, cada reserva se "reclama" con un `UPDATE ... WHERE reminderSentAt IS NULL`: si hubiera dos instancias del servidor, solo una consigue el reclamo. Las reservas hechas con menos de 24 horas de anticipación no reciben recordatorio, porque la confirmación ya sirve de aviso.
 
 **Servicios con borrado lógico.** Al eliminar un servicio se marca como inactivo en vez de borrarlo, para no romper el historial de reservas.
 
@@ -96,11 +106,18 @@ Abre http://localhost:3000.
 | Dueño | dueno@agendalo.cl | agendalo123 |
 | Cliente | cliente@agendalo.cl | agendalo123 |
 
+### Correos
+
+Sin configurar nada, los correos se muestran en la consola de la API. Para enviarlos de verdad, crea una cuenta gratis en [Resend](https://resend.com) y agrega `RESEND_API_KEY` en `apps/api/.env`.
+
 ### Tests
 
 ```bash
-npm test
+npm test                    # unitarios (no necesitan base de datos)
+npm run test:integration    # integración: usan la base de DATABASE_URL
 ```
+
+Los tests de integración recorren el flujo completo contra Postgres: permisos, cruces de horario, reprogramación, cancelación y dos clientes reservando la misma hora al mismo tiempo. En GitHub Actions corren contra un Postgres temporal en cada push.
 
 ## API
 
@@ -112,20 +129,22 @@ npm test
 | GET | `/api/auth/me` | Autenticado | Usuario actual |
 | GET | `/api/businesses` | Público | Listar negocios |
 | GET | `/api/businesses/:slug` | Público | Detalle con servicios y horario |
-| GET | `/api/businesses/:slug/availability?serviceId&date` | Público | Horas libres de un día |
+| GET | `/api/businesses/:slug/availability?serviceId&date[&excludeBookingId]` | Público | Horas libres de un día |
 | GET/POST/PUT | `/api/owner/business` | Dueño | Ver, crear y editar su negocio |
 | POST/PUT/DELETE | `/api/owner/services[/:id]` | Dueño | Administrar servicios |
 | PUT | `/api/owner/hours` | Dueño | Reemplazar horario semanal |
 | GET | `/api/owner/bookings?from&to` | Dueño | Reservas en un rango |
 | POST | `/api/bookings` | Autenticado | Crear reserva |
 | GET | `/api/bookings/mine` | Autenticado | Mis reservas |
+| PATCH | `/api/bookings/:id/reschedule` | Cliente o dueño | Mover la reserva a otra hora |
 | PATCH | `/api/bookings/:id/cancel` | Cliente o dueño | Cancelar reserva |
 
 ## Próximos pasos
 
-- [ ] Correos de confirmación y recordatorio
-- [ ] Reprogramar reservas
-- [ ] Calendario semanal en el panel del dueño
+- [x] Correos de confirmación y recordatorio
+- [x] Reprogramar reservas
+- [x] Calendario semanal en el panel del dueño
+- [x] Tests de integración de la API
 - [ ] Estadísticas: servicios más pedidos, horas peak
-- [ ] Tests de integración de la API
+- [ ] Página pública con mejor diseño y SEO
 - [ ] Deploy (Vercel + Render + Neon)

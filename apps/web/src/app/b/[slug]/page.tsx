@@ -6,8 +6,9 @@ import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Booking, Business, Service } from "@/lib/types";
-import { addDays, formatClp, formatDateTime, formatTime, minToTime, todayIso, WEEKDAYS } from "@/lib/format";
+import { formatClp, formatDateTime, minToTime, WEEKDAYS } from "@/lib/format";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { SlotPicker } from "@/components/SlotPicker";
 
 export default function BusinessPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -17,8 +18,7 @@ export default function BusinessPage() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [service, setService] = useState<Service | null>(null);
-  const [date, setDate] = useState(todayIso());
-  const [slots, setSlots] = useState<string[] | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -29,18 +29,6 @@ export default function BusinessPage() {
       .then((d) => setBusiness(d.business))
       .catch(() => setNotFound(true));
   }, [slug]);
-
-  useEffect(() => {
-    if (!service) return;
-    setSlots(null);
-    setSelected(null);
-    api<{ slots: string[] }>(`/businesses/${slug}/availability?serviceId=${service.id}&date=${date}`)
-      .then((d) => setSlots(d.slots))
-      .catch((err) => {
-        setSlots([]);
-        setError((err as Error).message);
-      });
-  }, [slug, service, date]);
 
   async function handleBook() {
     if (!service || !selected) return;
@@ -59,8 +47,7 @@ export default function BusinessPage() {
     } catch (err) {
       setError((err as Error).message);
       // La hora pudo haberla tomado otra persona: refrescamos la disponibilidad
-      setSlots((s) => s?.filter((x) => x !== selected) ?? null);
-      setSelected(null);
+      setRefreshKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -78,6 +65,7 @@ export default function BusinessPage() {
           {booking.service.name} en {business.name}
         </p>
         <p className="mt-1 font-medium capitalize">{formatDateTime(booking.startsAt)}</p>
+        <p className="mt-3 text-sm text-slate-500">Te enviamos un correo con el detalle y otro recordatorio el día antes.</p>
         <div className="mt-6 flex justify-center gap-2">
           <Link href="/mis-reservas" className="btn">Ver mis reservas</Link>
           <button className="btn-secondary" onClick={() => { setBooking(null); setService(null); }}>
@@ -136,33 +124,13 @@ export default function BusinessPage() {
         {service && (
           <div className="card">
             <h2 className="mb-3 font-semibold">2. Elige día y hora</h2>
-            <input
-              type="date"
-              className="input mb-4 max-w-xs"
-              value={date}
-              min={todayIso()}
-              max={addDays(todayIso(), 60)}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
+            <SlotPicker
+              slug={slug}
+              serviceId={service.id}
+              selected={selected}
+              onSelect={setSelected}
+              refreshKey={refreshKey}
             />
-            {slots === null ? (
-              <p className="text-sm text-slate-500">Buscando horas disponibles…</p>
-            ) : slots.length === 0 ? (
-              <p className="text-sm text-slate-500">No hay horas disponibles este día. Prueba con otra fecha.</p>
-            ) : (
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                {slots.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setSelected(s)}
-                    className={`rounded-lg border py-2 text-sm transition ${
-                      selected === s ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 hover:border-brand-500"
-                    }`}
-                  >
-                    {formatTime(s)}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         )}
 

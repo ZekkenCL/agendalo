@@ -8,6 +8,27 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: agendalo
+          POSTGRES_PASSWORD: agendalo
+          POSTGRES_DB: agendalo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U agendalo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://agendalo:agendalo@localhost:5432/agendalo_test?schema=public
+      JWT_SECRET: ci-secret
+      REMINDERS_ENABLED: "false"
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,9 +36,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prisma generate
+      - name: Generar cliente de Prisma y aplicar migraciones
         working-directory: apps/api
-      - run: npm test
-      - run: npm run build
-        env:
-          JWT_SECRET: ci-secret
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+      - name: Tests unitarios
+        run: npm test
+      - name: Tests de integración (API + Postgres)
+        run: npm run test:integration -w api
+      - name: Build
+        run: npm run build
