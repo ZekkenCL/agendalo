@@ -79,6 +79,8 @@ model Booking {
   startsAt   DateTime
   endsAt     DateTime
   status     BookingStatus @default(CONFIRMED)
+  /// Cuándo se envió el recordatorio por correo (null = pendiente)
+  reminderSentAt DateTime?
   createdAt  DateTime      @default(now())
 
   @@index([businessId, startsAt])
