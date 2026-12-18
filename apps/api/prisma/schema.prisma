@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  OWNER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(CLIENT)
+  createdAt    DateTime   @default(now())
+  businesses   Business[]
+  bookings     Booking[]
+}
+
+model Business {
+  id          String         @id @default(cuid())
+  name        String
+  slug        String         @unique
+  description String?
+  address     String?
+  ownerId     String
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  services    Service[]
+  hours       BusinessHour[]
+  bookings    Booking[]
+  createdAt   DateTime       @default(now())
+}
+
+model Service {
+  id          String    @id @default(cuid())
+  businessId  String
+  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  durationMin Int
+  priceClp    Int
+  active      Boolean   @default(true)
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+}
+
+/// Horario de atención: un tramo por día de la semana (0 = domingo ... 6 = sábado).
+/// openMin y closeMin son minutos desde medianoche en la zona horaria del negocio.
+model BusinessHour {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  weekday    Int
+  openMin    Int
+  closeMin   Int
+
+  @@unique([businessId, weekday])
+}
+
+model Booking {
+  id         String        @id @default(cuid())
+  businessId String
+  business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  serviceId  String
+  service    Service       @relation(fields: [serviceId], references: [id])
+  clientId   String
+  client     User          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  startsAt   DateTime
+  endsAt     DateTime
+  status     BookingStatus @default(CONFIRMED)
+  createdAt  DateTime      @default(now())
+
+  @@index([businessId, startsAt])
+}
