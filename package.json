@@ -1,0 +1,16 @@
+{
+  "name": "agendalo",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w api\" \"npm run dev -w web\"",
+    "build": "npm run build -w api && npm run build -w web",
+    "test": "npm run test -w api",
+    "db:up": "docker compose up -d",
+    "db:migrate": "npm run db:migrate -w api",
+    "db:seed": "npm run db:seed -w api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
